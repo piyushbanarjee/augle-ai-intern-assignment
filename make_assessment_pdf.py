@@ -25,15 +25,13 @@ zero_count = sum(counts.get(im["id"], 0) == 0 for im in coco["images"])
 
 OUT.parent.mkdir(parents=True, exist_ok=True)
 styles = getSampleStyleSheet()
-navy, teal, muted = colors.HexColor("#13243A"), colors.HexColor("#147D83"), colors.HexColor("#536273")
-styles.add(ParagraphStyle(name="Cover", parent=styles["Title"], fontName="Helvetica-Bold", fontSize=25, leading=30, textColor=navy, alignment=0, spaceAfter=8))
-styles.add(ParagraphStyle(name="Deck", parent=styles["Normal"], fontSize=11, leading=15, textColor=muted, spaceAfter=12))
-styles.add(ParagraphStyle(name="H1x", parent=styles["Heading1"], fontSize=18, leading=22, textColor=navy, spaceAfter=9))
-styles.add(ParagraphStyle(name="H2x", parent=styles["Heading2"], fontSize=11, leading=14, textColor=teal, spaceBefore=6, spaceAfter=4))
-styles.add(ParagraphStyle(name="Bodyx", parent=styles["BodyText"], fontSize=9.2, leading=13, textColor=navy, spaceAfter=6))
-styles.add(ParagraphStyle(name="Smallx", parent=styles["BodyText"], fontSize=7.7, leading=9.5, textColor=muted, spaceAfter=3))
-styles.add(ParagraphStyle(name="KPI", parent=styles["Normal"], fontName="Helvetica-Bold", fontSize=17, leading=20, textColor=navy, alignment=1))
-styles.add(ParagraphStyle(name="Label", parent=styles["Normal"], fontSize=7.3, leading=9, textColor=muted, alignment=1))
+navy, teal, muted = colors.HexColor("#263746"), colors.HexColor("#596C78"), colors.HexColor("#536273")
+styles.add(ParagraphStyle(name="Cover", parent=styles["Title"], fontName="Times-Bold", fontSize=24, leading=30, textColor=navy, alignment=1, spaceAfter=10))
+styles.add(ParagraphStyle(name="Deck", parent=styles["Normal"], fontName="Times-Italic", fontSize=11, leading=15, textColor=muted, alignment=1, spaceAfter=12))
+styles.add(ParagraphStyle(name="H1x", parent=styles["Heading1"], fontName="Times-Bold", fontSize=17, leading=21, textColor=navy, spaceAfter=9))
+styles.add(ParagraphStyle(name="H2x", parent=styles["Heading2"], fontName="Times-Bold", fontSize=12, leading=15, textColor=navy, spaceBefore=6, spaceAfter=4))
+styles.add(ParagraphStyle(name="Bodyx", parent=styles["BodyText"], fontName="Times-Roman", fontSize=10.5, leading=15, textColor=navy, spaceAfter=7))
+styles.add(ParagraphStyle(name="Smallx", parent=styles["BodyText"], fontName="Times-Roman", fontSize=8.5, leading=11, textColor=muted, spaceAfter=3))
 
 def P(s, sty="Bodyx"):
     return Paragraph(s, styles[sty])
@@ -50,14 +48,20 @@ def footer(canvas, doc):
     canvas.saveState()
     canvas.setStrokeColor(colors.HexColor("#D7E0E8")); canvas.line(18*mm,15*mm,A4[0]-18*mm,15*mm)
     canvas.setFont("Helvetica",7.5); canvas.setFillColor(muted)
-    canvas.drawString(18*mm,10.5*mm,"AUGLE AI INTERN ASSIGNMENT | PROJECT RESULTS")
+    canvas.drawString(18*mm,10.5*mm,"AUGLE AI INTERN ASSIGNMENT | PIYUSH BANERJEE")
     canvas.drawRightString(A4[0]-18*mm,10.5*mm,str(doc.page)); canvas.restoreState()
 
-doc = SimpleDocTemplate(str(OUT), pagesize=A4, rightMargin=18*mm, leftMargin=18*mm, topMargin=17*mm, bottomMargin=21*mm, title="Augle AI Intern Assignment - Project Results", author="Project submission")
-s = [Spacer(1,8*mm),P("PROJECT RESULTS REPORT","H2x"),P("Industrial Robotic Arm<br/>Detection Pipeline","Cover"),P("End-to-end implementation summary, measured outputs, and reproducibility notes","Deck")]
-k = Table([[P("150","KPI"),P("288","KPI"),P(f"{metrics['f1']:.3f}","KPI"),P("2","KPI")],[P("images collected","Label"),P("DINO box proposals","Label"),P("held-out F1 @ IoU 0.50","Label"),P("LLM tool-call demos","Label")]],colWidths=[42*mm]*4,rowHeights=[12*mm,10*mm])
-k.setStyle(TableStyle([("BACKGROUND",(0,0),(-1,-1),colors.HexColor("#EFF5F7")),("BOX",(0,0),(-1,-1),.5,colors.HexColor("#D7E0E8")),("INNERGRID",(0,0),(-1,-1),.4,colors.white),("VALIGN",(0,0),(-1,-1),"MIDDLE")]))
-s += [k,Spacer(1,7*mm),P("What was built","H2x"),P("A reproducible pipeline that collects industrial robotic arm images through Playwright, proposes bounding boxes with Grounding DINO, validates COCO annotations, trains a compact custom CNN from random initialization, and runs a Gemini-powered RAG auditor over annotation and training evidence."),P("Measured result","H2x"),P(f"The 20-epoch detector completed training and produced a checkpoint, TensorBoard logs, and held-out metrics. At a validation-selected confidence threshold of {metrics['confidence_threshold']:.2f}, held-out precision was {metrics['precision']:.3f}, recall {metrics['recall']:.3f}, and F1 {metrics['f1']:.3f} at IoU 0.50. This is a weak baseline; no pass threshold is specified by the assignment."),P("Important interpretation","H2x"),P("Reference boxes were generated automatically by Grounding DINO. The detector score measures agreement with those pseudo-labels, not independently verified real-world accuracy. A 12-image contact sheet was visually inspected; the full set of 288 boxes was not manually reviewed."),make_table([[P("Submission status","Smallx"),P("The technical pipeline ran end to end. The assignment asks for a private GitHub repository; the user chose to keep it public, so that criterion is not met. The deadline supplied was 4:00pm IST on 4 December 2026 and has passed.","Smallx")]], [38*mm,130*mm], False),PageBreak()]
+doc = SimpleDocTemplate(str(OUT), pagesize=A4, rightMargin=22*mm, leftMargin=22*mm, topMargin=19*mm, bottomMargin=21*mm, title="Augle AI Intern Assignment - Project Report", author="Piyush Banerjee")
+details = [
+    [P("Student","Smallx"), P("Piyush Banerjee","Bodyx")],
+    [P("University / School","Smallx"), P("Ajeenkya DY Patil University, School of Engineering","Bodyx")],
+    [P("Programme / Year","Smallx"), P("B.Tech CSE, 4th Year","Bodyx")],
+    [P("URN","Smallx"), P("2023-B-19052005D","Bodyx")],
+    [P("Project repository","Smallx"), P('<link href="https://github.com/piyushbanarjee/augle-ai-intern-assignment" color="#263746">github.com/piyushbanarjee/augle-ai-intern-assignment</link>',"Smallx")],
+]
+detail_table = Table(details,colWidths=[43*mm,123*mm],hAlign="LEFT")
+detail_table.setStyle(TableStyle([("VALIGN",(0,0),(-1,-1),"TOP"),("LINEBELOW",(0,0),(-1,-2),.35,colors.HexColor("#D4DADF")),("LEFTPADDING",(0,0),(-1,-1),4),("RIGHTPADDING",(0,0),(-1,-1),4),("TOPPADDING",(0,0),(-1,-1),5),("BOTTOMPADDING",(0,0),(-1,-1),5)]))
+s = [Spacer(1,5*mm),P("Project Report","H2x"),Spacer(1,2*mm),P("Industrial Robotic Arm<br/>Detection Pipeline","Cover"),P("Augle AI Intern Assignment","Deck"),Spacer(1,3*mm),detail_table,Spacer(1,5*mm),P("Project summary","H2x"),P("This project builds a complete computer vision workflow for finding industrial robotic arms in images. Images were gathered through Playwright, Grounding DINO proposed bounding boxes, and a custom convolutional neural network was trained from scratch. A small Gemini-assisted auditor was also built to answer questions about the annotations and training results."),P("Results at a glance","H2x"),P(f"The dataset contains 150 images and 288 automatically proposed boxes. After 20 training epochs, the custom detector reached precision {metrics['precision']:.3f}, recall {metrics['recall']:.3f}, and F1 {metrics['f1']:.3f} on the held-out split at IoU 0.50. The assignment does not state a required accuracy threshold, so these figures are presented as measured results rather than a pass score."),P("A note on the results","H2x"),P("The reference boxes were generated automatically by Grounding DINO, so the detector scores show agreement with those proposals rather than independent real-world accuracy. The score is a weak baseline. Twelve sample images were inspected; all 288 boxes were not manually checked."),P("Submission note","H2x"),P("The technical pipeline ran end to end. The assignment requests a private GitHub repository; the repository was kept public at the student's request, so it does not meet that criterion. The deadline supplied was 4:00pm IST on 4 December 2026 and has passed."),PageBreak()]
 
 s += [P("01 | DATA AND ANNOTATION","H1x"),P("The collection contains 150 unique readable images, each at least 640 x 400 pixels, with source page, provider, author, and license metadata recorded. Wikimedia Commons image downloads returned HTTP 429 with a 600-second cooldown, so the run used Openverse catalog search through Playwright."),make_table([[P("Provider","Smallx"),P("Images","Smallx")]]+[[P(k,"Smallx"),P(str(v),"Smallx")] for k,v in sorted(providers.items())],[85*mm,40*mm]),Spacer(1,2*mm),P("License metadata was recorded; license filtering was disabled at the user's direction. Check image terms before redistribution or public reuse.","Smallx"),P("Grounding DINO tiny proposed boxes. The Python pipeline filtered proposals, applied non-maximum suppression, validated the COCO structure, and wrote a review queue for low-confidence, unusual-size, or zero-detection cases."),make_table([[P("COCO evidence","Smallx"),P("Observed","Smallx")],[P("Images","Smallx"),P(str(len(coco['images'])),"Smallx")],[P("Boxes","Smallx"),P(str(len(coco['annotations'])),"Smallx")],[P("Images without boxes","Smallx"),P(str(zero_count),"Smallx")],[P("Review queue entries","Smallx"),P("144","Smallx")]], [85*mm,40*mm]),Spacer(1,3*mm)]
 contact = RUNS/"annotation_contact_sheet.jpg"
