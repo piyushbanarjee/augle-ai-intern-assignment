@@ -7,7 +7,7 @@ Playwright data collection · Grounding DINO box proposals · custom PyTorch det
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.6-ee4c2c)](train.py)
 [![Dataset](https://img.shields.io/badge/Images-150-2b7a78)](#results)
 
-> This repository contains the implementation and real run results. The assignment asks for a private repository; at the user's direction this repository remains public. The detector is a weak teaching baseline trained against automatically generated labels, not a production model.
+> This repository contains the implementation and recorded run results for an end-to-end vision curation, from-scratch detection, and RAG auditing pipeline. The repository is public for portfolio showcase. The detector is a from-scratch pseudo-supervised baseline trained for 20 epochs on 150 images using Grounding DINO proposals rather than exhaustively hand-cleaned ground truth.
 
 ## At a glance
 
@@ -30,6 +30,13 @@ flowchart LR
   H --> I[Gemini function calling + Python audit tools]
 ```
 
+## Architecture design
+
+- **Feature extractor:** Five convolutional blocks expand channels from 3 to 16, 32, 64, 96, and 128. Each uses a 3×3 convolution, batch normalization, and SiLU activation; stride-2 downsampling grows the receptive field while retaining local arm geometry.
+- **Prediction head:** Adaptive pooling maps features to an 8×8 grid. A 1×1 convolution predicts objectness and normalized box coordinates for each cell. The single-class setup keeps the head small and straightforward to train from scratch.
+- **Loss and optimization:** Focal objectness loss addresses the many background cells, Smooth L1 supervises box coordinates, and AdamW with a validation-loss scheduler and early stopping controls training.
+- **No skip connections:** This compact five-stage network omits residual connections to keep the assignment model simple. Greedy NMS is applied during decoding to suppress duplicate predictions; some overlaps remain because of the grid head and noisy pseudo-labels.
+
 ## Visual results
 
 ### Automatic annotation spot check
@@ -40,7 +47,7 @@ Grounding DINO proposed boxes for a 12-image sample. This is a visual spot check
 
 ### Custom model prediction
 
-Example prediction from the trained scratch-built detector at threshold 0.40. It shows duplicate/overlapping boxes, one of the known model limitations.
+Example prediction from the trained scratch-built detector at confidence threshold `0.40`, after greedy NMS. Some overlapping predictions remain because of the grid head and noisy pseudo-labels.
 
 ![Custom detector prediction overlay with duplicate boxes](docs/images/prediction_example.jpg)
 
@@ -53,10 +60,10 @@ Example prediction from the trained scratch-built detector at threshold 0.40. It
 | COCO annotations | 150 images · 288 valid boxes · 3 zero-detection images |
 | Review queue | 144 annotations/images flagged for a closer look based on confidence, size, or missing detections |
 | Training | Custom CNN from random initialization, 20 epochs, CUDA on RTX 3050 Laptop GPU |
-| Held-out test | Precision 0.107 · Recall 0.209 · F1 0.142 at IoU 0.50, threshold 0.40 |
-| RAG | 319 indexed chunks; two Gemini 3.6 Flash tool-call demonstrations |
+| Held-out test | Precision 0.107 · Recall 0.209 · F1 0.142 · test loss 0.2723 at IoU 0.50, threshold 0.40 |
+| RAG | 319 indexed chunks; two `gemini-3.6-flash` tool-call demonstrations |
 
-The detector's held-out metrics measure agreement with Grounding DINO pseudo-labels, not independent real-world accuracy. The assignment defines no numeric accuracy threshold; these are reported as measurements, not a pass score or COCO mAP.
+The detector's held-out metrics measure agreement with Grounding DINO pseudo-labels, not independent real-world accuracy. This is an end-to-end pseudo-supervised pipeline baseline, not a claim of production performance or COCO mAP. The assignment defines no numeric accuracy threshold.
 
 ### Auditor examples
 
@@ -71,8 +78,8 @@ Full Gemini tool-call transcript: `runs/auditor_demo.txt` (generated locally and
 2. Grounding DINO tiny proposes bounding boxes. Python filters proposals, applies non-maximum suppression, validates the COCO structure, and writes a review queue.
 3. `dataset.py` reads COCO, applies OpenCV resize/normalization and affine augmentation, and transforms boxes with the image.
 4. `train.py` trains an original compact grid CNN from scratch using a manual loop, custom focal objectness loss, learning-rate scheduler, early stopping, and TensorBoard logging.
-5. `predict.py` loads the checkpoint and writes a box overlay.
-6. `llm_auditor.py` embeds COCO/metrics evidence into a local NumPy vector index and uses Gemini API function calling to invoke custom Python audit functions.
+5. `predict.py` loads the checkpoint, decodes boxes with greedy NMS, and writes a box overlay.
+6. `llm_auditor.py` embeds COCO/metrics evidence into a local NumPy vector index and uses `gemini-3.6-flash` API function calling to invoke custom Python audit functions.
 
 ## Setup (Windows PowerShell)
 
@@ -131,10 +138,10 @@ tensorboard --logdir runs/default/tensorboard
 
 The assignment evaluates data/geometry (25%), deep learning (30%), LLM/RAG (25%), and software engineering/reproducibility (20%). It requires loss/metric tracking and augmented examples in TensorBoard or W&B, but does not specify a detector accuracy threshold.
 
-The reported precision, recall, and F1 use greedy matching at IoU 0.50 against DINO-generated labels. They are not independently verified ground truth and do not equal COCO mAP. The CNN predicts at most one arm per grid cell, so crowded scenes can produce missed or overlapping boxes. A 12-image sample was inspected; the full set of 288 boxes was not manually reviewed. The public repository also does not meet the assignment's private-repository instruction.
+The reported precision, recall, and F1 use greedy matching at IoU 0.50 against DINO-generated labels. They are not independently verified ground truth and do not equal COCO mAP. The CNN predicts at most one arm per grid cell; decoding applies greedy NMS, but crowded scenes can still produce missed or overlapping boxes. A 12-image sample was inspected; the full set of 288 boxes was not manually reviewed. The repository is public for portfolio showcase, while the assignment requests private visibility.
 
-License metadata is recorded; filtering was disabled at the user's direction. Image files and runtime outputs are excluded from Git. Check image terms before redistribution.
+All collected source and license metadata is retained without filtering. Image files and runtime outputs are excluded from Git. Check individual image terms before redistribution.
 
 ## Project report
 
-The four-page A4 assessment report includes student details and actual run results. Its expected format was not specified by the placement message. The user will email the PDF themselves to `placements@lineupro.com`.
+The four-page A4 assessment report includes student details and actual run results. Its expected format was not specified by the placement message.
