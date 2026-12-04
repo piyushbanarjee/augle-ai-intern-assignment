@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.py[cod]
+.env
+data/images/
+data/annotations/
+data/metadata.csv
+runs/
+*.pt
+*.pth
+*.safetensors

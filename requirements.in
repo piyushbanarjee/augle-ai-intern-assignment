@@ -1,0 +1,12 @@
+torch==2.6.0
+torchvision==0.21.0
+transformers==4.51.3
+accelerate==1.6.0
+playwright==1.52.0
+Pillow==11.2.1
+numpy==2.2.5
+opencv-python-headless==4.11.0.86
+pycocotools==2.0.8
+tensorboard==2.19.0
+sentence-transformers==4.1.0
+google-genai==3.6.1
