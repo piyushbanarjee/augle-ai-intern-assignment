@@ -45,11 +45,11 @@ class CocoBoxDataset(Dataset):
                 ones = np.ones((*corners.shape[:2], 1), dtype=np.float32)
                 warped = np.concatenate([corners, ones], axis=2) @ matrix.T
                 lo, hi = warped.min(axis=1), warped.max(axis=1)
-                boxes = np.concatenate([lo, hi-lo], axis=1)
-                boxes[:, [0,2]] = np.clip(boxes[:, [0,2]], 0, self.image_size)
-                boxes[:, [1,3]] = np.clip(boxes[:, [1,3]], 0, self.image_size)
-                boxes[:, 2] = np.minimum(boxes[:,2], self.image_size-boxes[:,0])
-                boxes[:, 3] = np.minimum(boxes[:,3], self.image_size-boxes[:,1])
+                x1 = np.clip(lo[:, 0], 0, self.image_size)
+                y1 = np.clip(lo[:, 1], 0, self.image_size)
+                x2 = np.clip(hi[:, 0], 0, self.image_size)
+                y2 = np.clip(hi[:, 1], 0, self.image_size)
+                boxes = np.stack([x1, y1, x2-x1, y2-y1], axis=1)
                 boxes = boxes[(boxes[:,2] > 2) & (boxes[:,3] > 2)]
         tensor = torch.from_numpy(image.copy()).permute(2,0,1).float().div_(255.0)
         tensor = (tensor - 0.5) / 0.5

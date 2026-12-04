@@ -18,6 +18,18 @@ INDEX=ROOT/"runs/auditor_index.npz"
 MODEL_NAME="sentence-transformers/all-MiniLM-L6-v2"
 
 
+def load_local_env():
+    """Load simple KEY=VALUE entries from the ignored project-root .env file."""
+    env_path=ROOT/".env"
+    if not env_path.exists(): return
+    for line in env_path.read_text(encoding="utf-8").splitlines():
+        line=line.strip()
+        if not line or line.startswith("#") or "=" not in line: continue
+        name,value=line.split("=",1)
+        name=name.strip(); value=value.strip().strip("\"'")
+        if name: os.environ.setdefault(name,value)
+
+
 def evidence_chunks():
     coco=json.loads(ANN.read_text(encoding="utf-8")); imgs={i["id"]:i for i in coco["images"]}
     chunks=[]
@@ -27,6 +39,12 @@ def evidence_chunks():
     if METRICS.exists():
         with METRICS.open(encoding="utf-8") as f:
             for row in csv.DictReader(f): chunks.append("training_metrics "+json.dumps(row))
+    test_metrics=ROOT/"runs/default/test_metrics.json"
+    if test_metrics.exists(): chunks.append("held_out_test_metrics "+test_metrics.read_text(encoding="utf-8"))
+    sweep=ROOT/"runs/default/threshold_sweep.csv"
+    if sweep.exists():
+        with sweep.open(encoding="utf-8") as f:
+            for row in csv.DictReader(f): chunks.append("validation_threshold_sweep "+json.dumps(row))
     chunks.extend([f"dataset summary images={len(coco['images'])} annotations={len(coco['annotations'])}",
                    "Dataset labels were proposed by Grounding DINO and were not all manually verified."])
     return chunks
@@ -84,26 +102,31 @@ TOOLS=[
 
 def ask(query):
     from google import genai
+    load_local_env()
     key=os.getenv("GEMINI_API_KEY")
     if not key: raise SystemExit("Set GEMINI_API_KEY (create a key in Google AI Studio; free tier availability/limits apply).")
     client=genai.Client(api_key=key); evidence=retrieve(query)
     prompt=("You audit an image dataset. Use a Python tool for numeric claims. Ground your response in retrieved evidence and tool results. "
             "State that labels were auto-generated when relevant.\n\nQuestion: "+query+"\nRetrieved evidence:\n"+"\n".join(evidence))
-    model=os.getenv("GEMINI_MODEL","gemini-3.8-flash")
-    interaction=client.interactions.create(model=model,input=prompt,tools=TOOLS)
+    model=os.getenv("GEMINI_MODEL","gemini-3.6-flash")
+    generation_config={"thinking_level":"low"}
+    interaction=client.interactions.create(model=model,input=prompt,tools=TOOLS,
+                                           generation_config=generation_config,timeout=120)
     handlers={"audit_small_boxes":audit_small_boxes,"audit_class_balance":audit_class_balance,"audit_image_coverage":audit_image_coverage}
     for _ in range(4):
         function_results=[]
         for step in interaction.steps:
             if step.type!="function_call": continue
             args=step.arguments or {}
+            if isinstance(args,str): args=json.loads(args)
             result=handlers[step.name](**args) if step.name=="audit_small_boxes" else handlers[step.name]()
             print(f"TOOL {step.name}: {json.dumps(result)}")
             function_results.append({"type":"function_result","name":step.name,"call_id":step.id,
-                                    "result":[{"type":"text","text":json.dumps(result)}]})
+                                    "result":{"content":[{"type":"text","text":json.dumps(result)}]}})
         if not function_results: break
         interaction=client.interactions.create(model=model,previous_interaction_id=interaction.id,
-                                               input=function_results,tools=TOOLS)
+                                               input=function_results,tools=TOOLS,
+                                               generation_config=generation_config,timeout=120)
     print(interaction.output_text)
 
 

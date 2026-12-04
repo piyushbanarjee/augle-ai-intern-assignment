@@ -6,6 +6,8 @@ data/images/
 data/annotations/
 data/metadata.csv
 runs/
+tmp/pdfs/
+output/pdf/
 *.pt
 *.pth
 *.safetensors
