@@ -2,7 +2,7 @@
 
 ## Deadline and execution choice
 
-Deadline supplied by the user: **4:00pm IST, 4 December 2026**. At the time the work began it was about 2:57pm IST, leaving roughly one hour. The assignment document itself estimates two days. Therefore the end-to-end claim and 150-image requirement are at material risk. Prioritize a functioning demonstrator, but never present a partial run as complete.
+Deadline supplied by the user: **4:00pm IST, 4 December 2026**. It has passed. Continue toward a complete, demonstrable project while reporting incomplete requirements plainly. The assignment itself estimates two days; collection, DINO inference, training and the live Gemini demo remain material work.
 
 ## Requirement-to-output map
 
@@ -15,7 +15,7 @@ Deadline supplied by the user: **4:00pm IST, 4 December 2026**. At the time the 
 | W&B or TensorBoard loss/metrics and augmented images | TensorBoard in `runs/default/tensorboard` | scalars and per-epoch augmented input images |
 | RAG over annotations and metric log, embeddings/vector store, Python tool calls | `llm_auditor.py` plus NPZ vector index | retrieved evidence plus two distinct executed tool calls |
 | Deliverable docs and dependency pins | `README.md`, `requirements.txt` | setup, architecture, limitations and real demo evidence |
-| Share private GitHub repository before deadline | No remote exists and no connected GitHub publishing flow is configured | Must be completed by user or after providing a repository/connected GitHub authorization |
+| Share private GitHub repository before deadline | User chose a public repository and created it; initial source commit pushed | https://github.com/piyushbanarjee/augle-ai-intern-assignment (public visibility differs from the PDF's private-repository instruction, per user's explicit decision) |
 
 ## Explicit assignment criteria versus our choices
 
@@ -30,17 +30,17 @@ Deadline supplied by the user: **4:00pm IST, 4 December 2026**. At the time the 
 | Order | Time box | Tasks | Depends on | Definition of done | Current state |
 |---|---:|---|---|---|---|
 | A. Confirm scope | 5 min | Read PDF; record requirements/weights; choose one instance definition; decide boxes-only | None | This document and README distinguish requirements from design choices | Complete |
-| B. Inspect machine and source | 5 min | Check project files, Python packages, GPU, Commons category counts | A | Find Python/runtime status, GPU VRAM, source yield | Complete: empty workspace, RTX 3050 4GB; top category contains 86 files |
+| B. Inspect machine and source | 5 min | Check project files, Python packages, GPU, Commons category counts | A | Find Python/runtime status, GPU VRAM, source yield | Complete: RTX 3050 4GB; top category contains 86 files |
 | C. Create project scaffold | 10 min | Write required scripts, README, pins, ignore rules, runnable commands | B | Required source files exist and parse | Complete; syntax compilation passed |
-| D. Install runtime | 15–30 min | Create local venv, install pinned packages, install Chromium | C | imports succeed; `torch.cuda.is_available()` and Playwright launch verified | Pinned packages installed; current torch is CPU-only; Chromium downloading |
-| E. Collect dataset | 15–45 min | Crawl Commons category/subcategories, download files, deduplicate, record attribution/license | D | >=150 unique readable images at >=640x400; CSV metadata present | Not run |
-| F. Annotate and review | 15–45 min | Run Grounding DINO tiny; validate JSON; inspect 12-image contact sheet; adjust thresholds only if needed | E | COCO valid, boxes nonzero, obvious false positives addressed in README | Not run |
-| G. Train | 20–60 min | Train a small model for short run, save CSV/checkpoint, monitor VRAM | F | finite train/val metrics and checkpoint exist | Not run |
+| D. Install runtime | 15–30 min | Create local venv, install pinned packages, install Chromium | C | imports succeed; `torch.cuda.is_available()` and Playwright launch verified | Imports and pip dependency check passed; Torch is CPU-only; Chromium installed |
+| E. Collect dataset | 15–45 min | Crawl Commons category/subcategories, download files, deduplicate, record attribution/license | D | >=150 unique readable images at >=640x400; CSV metadata present | Blocked by Commons image-host HTTP 429 with `Retry-After: 600`; 21 files on disk, 6 metadata rows saved, 150 candidates discovered. Do not retry before cooldown |
+| F. Annotate and review | 15–45 min | Run Grounding DINO tiny; validate JSON; inspect 12-image contact sheet; adjust thresholds only if needed | E | COCO valid, boxes nonzero, obvious false positives addressed in README | Not run; insufficient complete metadata and collection rate limit |
+| G. Train | 20–60 min | Train a small model for short run, save CSV/checkpoint, monitor VRAM | F | finite train/val metrics and checkpoint exist | Not run; no COCO annotations |
 | G2. Inference demo | 2–5 min | Load checkpoint on one image and export predicted boxes | G | `runs/prediction.jpg` exists | Implemented, not run |
-| H. RAG and demo | 15–30 min | Build embeddings, configure Gemini API key, run small-box and image-coverage scenarios | G | both Python tools called; answers grounded in retrieved data | Not run; API key not detected/provided |
-| I. Package | 10–20 min | Add actual log excerpts/images to README, pin resolved dependency graph, prepare private repository | H | reproducible README evidence and private repo access shared | Not run; no Git repository/remote |
+| H. RAG and demo | 15–30 min | Build embeddings, configure Gemini API key, run small-box and image-coverage scenarios | G | both Python tools called; answers grounded in retrieved data | Not run; user must configure `GEMINI_API_KEY` locally |
+| I. Package | 10–20 min | Add actual log excerpts/images to README, pin resolved dependency graph, push milestones | H | reproducible README evidence and repository link shared | Public repo created by user; initial commit `e0b3c8f` pushed to `main`; data and model outputs are intentionally git-ignored |
 
-These phase times add up to more than the time remaining before deadline. The most likely incomplete requirements are 150 collected images, full DINO inference, training and end-to-end RAG. If full completion slips past 4pm, continue to a truthful, runnable local submission rather than fabricating evidence.
+The expected work is now after the deadline. The largest blockers are Commons' rate limit and the remaining end-to-end pipeline (complete collection, DINO inference, training, and RAG demo). Never present a partial run as complete or fabricate evaluation evidence.
 
 ## Metric plan
 

@@ -12,7 +12,7 @@ Assignment implementation for automated image collection, box annotation, custom
 - A RAG workflow ingesting COCO annotations and training logs, embedding them for retrieval, and giving an LLM a custom Python tool. Demonstrate two distinct tool-call cases.
 - Deliver `collect_and_annotate.py`, `dataset.py`, `train.py`, `llm_auditor.py`, exact dependency pins, setup/architecture/sample outputs in this README, and one end-to-end demo run with logged outputs.
 - Evaluation weights: deep-learning architecture/gradients/device/backprop 30%; data geometry/COCO 25%; LLM/RAG/tool calling 25%; software engineering/reproducibility 20%.
-- Submission instructions in the PDF: private GitHub repository, share access before deadline. No form URL is provided.
+- Submission instructions in the PDF: private GitHub repository, share access before deadline. No form URL is provided. At the user's request, the working repository is public: [augle-ai-intern-assignment](https://github.com/piyushbanarjee/augle-ai-intern-assignment). This visibility differs from the PDF instruction.
 
 ## Implementation choices (recommendations, not assignment rules)
 
@@ -44,9 +44,9 @@ The assignment estimates two days. Given the stated 4pm IST deadline, finish the
 | 3. Annotate | 20–60+ min | Run Grounding DINO; spot-check a small contact sheet | COCO JSON, valid box count, sampled image overlays |
 | 4. Train | 20–60+ min | Run short baseline, then train up to 20 epochs; keep batch size 4 for 4GB VRAM | Checkpoint, `metrics.csv`, TensorBoard logs |
 | 5. Audit | 15–30 min | Set API key, build embedding index, run two demos | Both tool outputs and grounded natural-language answers |
-| 6. Package | 10–20 min | Record outputs/limitations and push private GitHub repository | README demo evidence and repository link shared |
+| 6. Package | 10–20 min | Record outputs/limitations and push milestones to the user-requested public repository | README demo evidence and repository link shared |
 
-These are estimates, not promises. The deadline is at material risk because no data, Python ML dependencies, model checkpoints, or API key were present in the workspace at the start.
+The user-supplied deadline (4:00pm IST, 4 December 2026) has passed. Commons image downloads were rate limited with HTTP 429 and a `Retry-After: 600` header. At last check, 21 image files and 6 metadata rows were saved; 150 candidate file pages were found. No COCO annotation file, model checkpoint, training metrics, or auditor demo has been generated. The first source commit is pushed to the public repository; dataset and model output directories are excluded by `.gitignore`.
 
 ## Setup (Windows PowerShell)
 

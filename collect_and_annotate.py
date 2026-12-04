@@ -8,12 +8,12 @@ from __future__ import annotations
 
 import argparse
 import csv
-import csv
+import hashlib
 import json
 import re
 import time
 from pathlib import Path
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit
 
 from PIL import Image
 
@@ -45,7 +45,7 @@ def save_metadata(saved):
 async def commons_files(page, max_images):
     """Walk selected Commons categories and return file metadata via MediaWiki API."""
     categories = list(CATEGORIES)
-    seen_categories, titles = set(), []
+    seen_categories, seen_titles, titles = set(), set(), []
     while categories and len(titles) < max_images * 3:
         category = categories.pop(0)
         if category in seen_categories:
@@ -59,7 +59,9 @@ async def commons_files(page, max_images):
             result = json.loads(await page.locator("body").inner_text())
             for item in result.get("query", {}).get("categorymembers", []):
                 if item["ns"] == 6:
-                    titles.append(item["title"])
+                    if item["title"] not in seen_titles:
+                        seen_titles.add(item["title"])
+                        titles.append(item["title"])
                 elif item["ns"] == 14 and len(seen_categories) < 80:
                     categories.append(item["title"])
             cont = result.get("continue", {})
@@ -67,7 +69,7 @@ async def commons_files(page, max_images):
                 break
         await page.wait_for_timeout(80)
 
-    records = []
+    records, seen_urls = [], set()
     # Batch file metadata requests to keep the request count low.
     for start in range(0, min(len(titles), max_images * 4), 40):
         batch = titles[start:start + 40]
@@ -83,6 +85,9 @@ async def commons_files(page, max_images):
                 continue
             if not re.search(r"\.(jpe?g|png|webp)$", url.split("?")[0], re.I):
                 continue
+            if url in seen_urls:
+                continue
+            seen_urls.add(url)
             records.append({
                 "title": obj["title"], "file_page": "https://commons.wikimedia.org/wiki/" + obj["title"].replace(" ", "_"),
                 "image_url": url, "author": meta.get("Artist", {}).get("value", ""),
@@ -90,7 +95,9 @@ async def commons_files(page, max_images):
                 "license_url": meta.get("LicenseUrl", {}).get("value", ""),
                 "width": info.get("width"), "height": info.get("height"),
             })
-            if len(records) >= max_images:
+            # Keep spare candidates so failed/duplicate downloads do not leave the
+            # final collection short when Commons has enough usable files.
+            if len(records) >= max_images * 2:
                 return records
     return records
 
@@ -104,12 +111,20 @@ async def collect(max_images):
         rows = await commons_files(page, max_images)
         print(f"Candidate high-resolution files with license metadata: {len(rows)}")
         saved = []
+        seen_hashes = set()
         for idx, row in enumerate(rows, 1):
+            if len(saved) >= max_images: break
             try:
-                suffix = ".jpg" if ".jpg" in row["image_url"].lower() or ".jpeg" in row["image_url"].lower() else ".png"
+                suffix = Path(urlsplit(row["image_url"]).path).suffix.lower()
+                if suffix == ".jpeg": suffix = ".jpg"
                 path = IMG_DIR / f"commons_{idx:04d}{suffix}"
                 if path.exists():
-                    with Image.open(path) as im: im.verify()
+                    with Image.open(path) as im:
+                        if im.width < 640 or im.height < 400: raise ValueError("existing image is below minimum dimensions")
+                        im.verify()
+                    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+                    if digest in seen_hashes: continue
+                    seen_hashes.add(digest)
                     row["file_name"] = path.name; row["image_id"] = len(saved) + 1; saved.append(row)
                     save_metadata(saved)
                     print(f"Reuse {len(saved)}/{max_images}: {path.name}")
@@ -128,9 +143,18 @@ async def collect(max_images):
                 if not response or not response.ok:
                     print(f"HTTP {response.status if response else 'no response'}: {row['title']}")
                     continue
-                path.write_bytes(await response.body())
+                body = await response.body()
+                digest = hashlib.sha256(body).hexdigest()
+                if digest in seen_hashes:
+                    path.unlink(missing_ok=True)
+                    continue
+                path.write_bytes(body)
                 with Image.open(path) as im:
+                    if im.width < 640 or im.height < 400:
+                        path.unlink(missing_ok=True)
+                        raise ValueError("downloaded image is below minimum dimensions")
                     im.verify()
+                seen_hashes.add(digest)
                 row["file_name"] = path.name
                 row["image_id"] = len(saved) + 1
                 saved.append(row)
