@@ -108,7 +108,7 @@ def ask(query):
     client=genai.Client(api_key=key); evidence=retrieve(query)
     prompt=("You audit an image dataset. Use a Python tool for numeric claims. Ground your response in retrieved evidence and tool results. "
             "State that labels were auto-generated when relevant.\n\nQuestion: "+query+"\nRetrieved evidence:\n"+"\n".join(evidence))
-    model=os.getenv("GEMINI_MODEL","gemini-3.6-flash")
+    model=os.getenv("GEMINI_MODEL","gemini-3.5-flash-lite")
     generation_config={"thinking_level":"low"}
     interaction=client.interactions.create(model=model,input=prompt,tools=TOOLS,
                                            generation_config=generation_config,timeout=120)
